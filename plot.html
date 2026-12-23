@@ -120,10 +120,11 @@ nav #helpBtn{flex:none;font-weight:400;font-size:12px}
 .drop-on{background:#ffd54a66!important;box-shadow:0 0 0 5px #f5a800!important}
 nav a{text-decoration:none;font-size:18px;align-self:center;padding:0 6px}
 </style>
+<script>try{if(!sessionStorage.getItem('kani-in'))location.replace('./')}catch(e){}addEventListener('pageshow',e=>{if(e.persisted)location.reload()});</script>
 </head>
 <body>
 <header>
-<nav><a href="./" aria-label="ホームへ" title="ホームへ">🏠</a><button id="tabRoute">ルート</button><button id="tabChart">相関図</button><button id="tabMap">マップ</button><button id="playBtn">▶プレイ</button><button id="helpBtn">説明書</button></nav>
+<nav><a href="./" aria-label="ホームへ" title="ホームへ">←</a><button id="tabRoute">ルート</button><button id="tabChart">相関図</button><button id="tabMap">マップ</button><button id="playBtn">▶プレイ</button><button id="helpBtn">説明書</button></nav>
 <h1>かにぷろったー</h1>
 <button id="addPlace" hidden>＋場所</button><button id="addChar" hidden>＋キャラ</button><button id="undo" aria-label="元に戻す" title="元に戻す">↶</button><button id="saveFile">保存</button><button id="loadFile">開く</button><input type="file" id="file" accept=".json,application/json" hidden>
 <button id="addFolder">＋フォルダ</button><button id="add">＋場面</button><button id="addEnd">＋END</button>

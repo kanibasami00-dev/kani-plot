@@ -15,16 +15,55 @@ body{background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Maru Gothic","Hira
 h1{font-size:22px;margin:0}
 a{color:inherit;text-decoration:none}
 button{font:inherit;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:20px;padding:4px 14px;cursor:pointer}
-main{max-width:560px;margin:auto;padding:32px 16px;display:grid;gap:16px}
-main a{display:block;background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:20px;font-size:14px}
-main a b{display:block;font-size:22px}
+main{max-width:560px;margin:auto;padding:32px 16px}
+.apps{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:24px 12px;margin-top:28px}
+.apps a{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:14px;text-align:center}
+.apps i{display:flex;align-items:center;justify-content:center;width:84px;height:84px;border-radius:50%;background:var(--card);border:1.5px solid var(--line);font:normal 40px/1 sans-serif;box-shadow:0 3px 10px #0002}
+.apps a:active i{transform:scale(.92)}
+[hidden]{display:none!important}
+textarea{width:100%;height:96px;border:1.5px solid var(--line);border-radius:12px;padding:10px;background:var(--card);color:var(--ink);font:13px/1.4 monospace;word-break:break-all}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.main{background:var(--ink);color:var(--card)}
+.msg{color:var(--hot);min-height:1.6em;font-size:14px}
 </style>
 </head>
 <body>
-<main>
+<main id="lock" hidden>
 <h1>かにのおもちゃ箱</h1>
-<a href="plot.html"><b>🦀 かにぷろったー</b>ルート分岐・相関図・マップを作る</a>
-<a href="poi.html"><b>🧸 ぽいっと</b>考えずに投げて、あとで漁るアイデア出し</a>
+<p>セーブファイルを選んでログインしてください。</p>
+<div class="row"><button id="fromFile" class="main">セーブファイルを開く</button><input type="file" id="file" accept=".json,.txt,application/json,text/plain" hidden></div>
+<div class="row"><button id="skip">この端末の続きから</button><button id="undo" hidden>ログイン前のデータに戻す</button></div>
+<div class="msg" id="lockMsg" role="status"></div>
 </main>
+<main id="home" hidden>
+<h1>かにのおもちゃ箱</h1>
+<div class="apps"><a href="plot.html"><i aria-hidden="true"><svg viewBox="0 0 48 48" width="46" height="46" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><path d="M24 15v9M24 24L13 33M24 24l11 9"/><rect x="17" y="5" width="14" height="10" rx="2"/><rect x="6" y="33" width="14" height="10" rx="2"/><rect x="28" y="33" width="14" height="10" rx="2"/></svg></i>かにぷろったー</a><a href="poi.html"><i aria-hidden="true"><svg viewBox="0 0 48 48" width="46" height="46" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><rect x="6" y="28" width="20" height="13" rx="3" transform="rotate(-8 16 34)"/><rect x="23" y="29" width="19" height="13" rx="3" transform="rotate(10 32 35)"/><rect x="18" y="8" width="18" height="12" rx="3" transform="rotate(24 27 14)"/></svg></i>かにぽいぽい</a><a href="post.html"><i aria-hidden="true"><svg viewBox="0 0 48 48" width="46" height="46" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><rect x="7" y="12" width="34" height="24" rx="3"/><path d="M8 14l16 13 16-13"/></svg></i>かにポスト</a></div>
+<div class="row" style="margin-top:40px"><button id="make" class="main">セーブする</button><button id="out">ロックする</button></div>
+<div class="msg" id="homeMsg" role="status"></div>
+</main>
+<script>
+const $=id=>document.getElementById(id),KEYS={plot:'route-plot-v1',poi:'kani-poi-v1',post:'kani-post-id'},BACK='kani-backup';
+const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const snapshot=()=>Object.fromEntries(Object.entries(KEYS).map(([n,k])=>[n,get(k)]));
+async function decode(text){let d;const m=text.replace(/\s/g,'').match(/^KANI([01])\.(.+)$/);
+  if(m){let b=Uint8Array.from(atob(m[2]),c=>c.charCodeAt(0));if(m[1]==='1')b=new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());d=JSON.parse(new TextDecoder().decode(b))}
+  else{d=JSON.parse(text);if(Array.isArray(d))d={poi:text};else if(d.nodes)d={plot:text}}
+  if(!d.plot&&!d.poi)throw 0;
+  if(d.plot){const p=JSON.parse(d.plot);if(!p.nodes.length||!Array.isArray(p.edges))throw 0}
+  if(d.poi&&!Array.isArray(JSON.parse(d.poi)))throw 0;return d}
+function apply(d){for(const[n,k]of Object.entries(KEYS))if(typeof d[n]==='string')localStorage.setItem(k,d[n])}
+function view(inside){$('lock').hidden=inside;$('home').hidden=!inside;$('homeMsg').textContent=$('lockMsg').textContent='';$('undo').hidden=!get(BACK)}
+function enter(){try{sessionStorage.setItem('kani-in','1')}catch(e){}view(true)}
+async function login(d){
+  try{localStorage.setItem(BACK,JSON.stringify(snapshot()));apply(d)}catch(e){$('lockMsg').textContent='この端末に書き込めませんでした。';return}enter()}
+$('undo').onclick=()=>{try{apply(JSON.parse(get(BACK)));localStorage.removeItem(BACK)}catch(e){$('lockMsg').textContent='戻せませんでした。';return}view(false);$('lockMsg').textContent='ログイン前のデータに戻しました。'};
+$('skip').onclick=enter;
+$('fromFile').onclick=()=>$('file').click();
+$('file').onchange=async()=>{const f=$('file').files[0];$('file').value='';if(!f)return;let d;
+  try{d=await decode(await f.text())}catch(e){$('lockMsg').textContent='このファイルは読み込めませんでした。';return}login(d)};
+$('make').onclick=()=>{const a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(snapshot())],{type:'application/json'})),n=new Date(),p=v=>String(v).padStart(2,'0');a.href=u;a.download=`kani-save-${n.getFullYear()}${p(n.getMonth()+1)}${p(n.getDate())}-${p(n.getHours())}${p(n.getMinutes())}.json`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),10000);$('homeMsg').textContent='全アプリのセーブファイルを保存しました。'};
+$('out').onclick=()=>{try{sessionStorage.removeItem('kani-in')}catch(e){}view(false)};
+let inside=false;try{inside=!!sessionStorage.getItem('kani-in')}catch(e){}view(inside);
+</script>
 </body>
 </html>
