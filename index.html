@@ -67,23 +67,37 @@ header [aria-pressed="true"]{background:var(--ink);color:var(--card)}
 nav{width:100%;display:flex;gap:6px;padding-bottom:6px;border-bottom:1px solid var(--dot)}
 nav button{flex:1;font-weight:700}
 .chip.picked{box-shadow:0 0 0 3px var(--hot)}
+.node:not(.open) .pickers,.node:not(.open) .vars,.node.open .names{display:none}
+.names,.vars{padding:0 8px 10px;font-size:12px;color:var(--sub);overflow-wrap:anywhere}
+.names:empty,.vars:empty{display:none}
+.pickers{display:flex;flex-wrap:wrap;gap:4px;padding:4px 6px}
+.pickers button,#filter button{font-size:12px;padding:1px 8px}
+#filter{position:absolute;left:8px;right:8px;top:8px;display:flex;gap:4px;overflow-x:auto;white-space:nowrap;align-items:center;z-index:2}
+.pickers [aria-pressed="true"],#filter [aria-pressed="true"]{background:var(--ink);color:var(--card)}
+aside .vars{padding:0 0 6px}
+.node .vars{white-space:pre-line;color:var(--ink)}
+#help{z-index:4;border-left-color:var(--ink)}
+#help h3{font-size:15px;margin:12px 0 0}
+#help ul{padding-left:18px;margin:4px 0}
+nav #helpBtn{flex:none;font-weight:400;font-size:12px}
+#helpText{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:10px}
 </style>
 </head>
 <body>
 <header>
-<nav><button id="tabRoute">ルート</button><button id="tabChart">相関図</button></nav>
+<nav><button id="tabRoute">ルート</button><button id="tabChart">相関図</button><button id="helpBtn">説明書</button></nav>
 <h1>分岐ノート</h1>
 <button id="addChar" hidden>＋キャラ</button><button id="undo" aria-label="元に戻す" title="元に戻す">↶</button><button id="saveFile">保存</button><button id="loadFile">開く</button><input type="file" id="file" accept=".json,application/json" hidden>
 <button id="add">＋場面</button><button id="addEnd">＋END</button>
 <button id="out" aria-label="縮小" title="縮小">－</button><button id="in" aria-label="拡大" title="拡大">＋</button><button id="home" aria-label="スタートへ戻る" title="スタートへ戻る">⌂</button><button id="clear" aria-label="選択中のものを削除" title="選択中のものを削除">🗑</button>
 </header>
-<div id="view"><div id="world"><svg id="svg"><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z"/></marker></defs><g id="lines"></g></svg><div id="layer"></div></div><aside id="panel" hidden></aside><aside id="cpanel" hidden></aside></div>
+<div id="view"><div id="world"><svg id="svg"><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z"/></marker></defs><g id="lines"></g></svg><div id="layer"></div></div><div id="filter" hidden></div><aside id="panel" hidden></aside><aside id="help" hidden><button id="helpClose">閉じる</button><div id="helpText"></div></aside><aside id="cpanel" hidden></aside></div>
 <script>
 const $=id=>document.getElementById(id),view=$('view'),world=$('world'),layer=$('layer'),lines=$('lines'),panel=$('panel');
 const KEY='route-plot-v1';
 const fresh=()=>({n:2,nodes:[{id:1,x:0,y:0,text:'',end:false}],edges:[]});
 let S=fresh(),hist=[],cam={x:0,y:20,z:1},sel=null,els={},edgeEls=[],openId=null;
-function setOpen(id){openId=id;for(const k in els)els[k].classList.toggle('open',+k===id);draw()}
+function setOpen(id){openId=id;for(const k in els)els[k].classList.toggle('open',+k===id);if(els[id]&&els[id].upd)els[id].upd();draw()}
 addEventListener('pointerdown',ev=>{if(ev.target.closest('#clear'))return;pick(ev.target.closest('.chip'));if(openId&&els[openId]&&!els[openId].contains(ev.target))setOpen(null)},true);
 addEventListener('keydown',ev=>{if(ev.key==='Escape'){document.activeElement.blur();setOpen(null)}});
 try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.nodes)S=d}catch(e){}
@@ -101,7 +115,36 @@ function child(p,end){snap();const k=S.edges.filter(e=>e.from===p.id).length;let
   const c=addNode(x,y,end);connect(p.id,c.id);openId=c.id;render();els[c.id].querySelector('.name').focus({preventScroll:true})}
 
 function render(){mode==='chart'?renderChart():renderRoute()}
+const filt=new Set();let needAll=false,hitAt=0;
+const VAR=/[@＠](?:変数)?[〈<＜《]([^〉>＞》\n]+)[〉>＞》]\s*([+\-＋－−=＝])\s*([0-9０-９]+)/g;
+const findVars=str=>[...String(str||'').matchAll(VAR)].map(m=>({name:m[1].trim(),op:m[2].normalize('NFKC').replace('−','-'),num:+m[3].normalize('NFKC')}));
+const calc=(vals,str)=>findVars(str).forEach(v=>vals.set(v.name,v.op==='='?v.num:(vals.get(v.name)||0)+(v.op==='+'?v.num:-v.num)));
+const listVars=vals=>[...vals].map(([k,v])=>k+'：'+v).join('　');
+const TAG=/[@＠](?:[〈<＜《]キャラ[〉>＞》]|キャラ[〈<＜《])[ 　]*/g;
+function tags(str,chars){const list=chars.filter(c=>c.name.trim()).sort((a,b)=>b.name.trim().length-a.name.trim().length);
+  return[...String(str||'').matchAll(TAG)].map(m=>{const at=m.index+m[0].length,c=list.find(c=>str.startsWith(c.name.trim(),at));return{at,c,rest:str.slice(at).split(/[\s〉>＞》、。,]/)[0]}})}
+const castOf=n=>[...new Set(tags(n.text,S.chars||[]).map(t=>t.c).filter(Boolean))];
+function migrateCast(){S.nodes.forEach(n=>{if(!n.cast)return;const have=castOf(n);(S.chars||[]).forEach(c=>{if(n.cast.includes(c.id)&&c.name.trim()&&!have.includes(c))n.text+=(n.text?'\n':'')+'@〈キャラ〉'+c.name.trim()});delete n.cast})}
+function renameTags(c,old){const chars=S.chars.map(x=>x===c?{...c,name:old,self:true}:x),now=c.name.trim();if(!old.trim()||!now)return;
+  S.nodes.forEach(n=>tags(n.text,chars).reverse().forEach(t=>{if(t.c&&t.c.self)n.text=n.text.slice(0,t.at)+now+n.text.slice(t.at+old.trim().length)}));save()}
+const matches=n=>{const ids=castOf(n).map(c=>c.id),want=[...filt];return needAll?want.every(i=>ids.includes(i)):want.some(i=>ids.includes(i))};
+function nowVars(n){
+  const names=[...new Set(findVars(n.text).map(v=>v.name))];if(!names.length)return'';
+  const all=routes(n.id);if(!all.length)return'スタートからつながると、ここまでの値が出ます';
+  const ends=all.map(path=>{const vals=new Map();calc(vals,S.nodes[0].text);path.forEach(e=>{calc(vals,e.label);calc(vals,node(e.to).text)});return vals});
+  return names.map(k=>{const set=[...new Set(ends.map(v=>v.get(k)||0))].sort((a,b)=>a-b);return k+'：'+set.join(' / ')+(set.length>1?'（ルートで変わる）':'')}).join('\n')}
+function applyFilter(){if(!filt.size)return;S.nodes.forEach(n=>els[n.id]&&els[n.id].classList.add(matches(n)?'hot':'dim'));edgeEls.forEach(x=>x.c.classList.add('dim'))}
+function filterBar(){
+  const bar=$('filter'),chars=(S.chars||[]).filter(c=>c.name.trim());bar.textContent='';bar.hidden=!chars.length;
+  [...filt].forEach(i=>{if(!chars.some(c=>c.id===i))filt.delete(i)});
+  chars.forEach(c=>{const b=btn(cname(c),()=>{filt.has(c.id)?filt.delete(c.id):filt.add(c.id);hitAt=0;sel=null;filterBar();show()});b.setAttribute('aria-pressed',filt.has(c.id));bar.append(b)});
+  if(!filt.size)return;
+  const hits=S.nodes.filter(matches).sort((a,b)=>a.y-b.y||a.x-b.x);
+  if(filt.size>1)bar.append(btn(needAll?'条件：全員いる':'条件：誰かいる',()=>{needAll=!needAll;hitAt=0;filterBar();show()}));
+  bar.append(btn(`次の場面へ（${hits.length}件）`,()=>{if(!hits.length)return;const n=hits[hitAt++%hits.length];cam.x=view.clientWidth/2-(n.x+115)*cam.z;cam.y=view.clientHeight/3-n.y*cam.z;camera()}),
+    btn('解除',()=>{filt.clear();filterBar();show()}))}
 function renderRoute(){
+  migrateCast();
   layer.textContent='';lines.textContent='';els={};edgeEls=[];
   S.nodes.forEach((n,i)=>{
     const d=el('div','node'+(n.end?' end':'')+(n.id===openId?' open':''));d.style.left=n.x+'px';d.style.top=n.y+'px';els[n.id]=d;
@@ -124,6 +167,9 @@ function renderRoute(){
       d.append(f,port)}
     if(i){const tools=el('div','foot tools');tools.append(btn(n.end?'場面にする':'ENDにする',()=>{snap();n.end=!n.end;if(n.end)S.edges=S.edges.filter(e=>e.from!==n.id);sel=null;render()}),
       btn('削除',()=>{snap();S.nodes=S.nodes.filter(m=>m!==n);S.edges=S.edges.filter(e=>e.from!==n.id&&e.to!==n.id);sel=null;openId=null;render()}));d.append(tools)}
+    const names=el('div','names'),vars=el('div','vars');
+    const upd=()=>{names.textContent=castOf(n).map(cname).join('・');const lost=tags(n.text,S.chars||[]).filter(x=>!x.c&&x.rest).map(x=>'「'+x.rest+'」は相関図にいません');vars.textContent=openId===n.id?[nowVars(n),...lost].filter(Boolean).join('\n'):''};d.upd=upd;
+    upd();t.addEventListener('input',()=>{upd();filterBar();draw()});t.after(vars,names);
     layer.append(d)});
   S.edges.forEach(e=>{
     const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('marker-end','url(#arr)');lines.append(p);
@@ -131,7 +177,7 @@ function renderRoute(){
     let first=true;inp.onfocus=()=>first=true;inp.oninput=()=>{if(first){snap();first=false}e.label=inp.value;save();if(sel)show()};
     c.del=()=>{snap();S.edges=S.edges.filter(x=>x!==e);render()};c.append(inp,btn('×',c.del,'この線を削除'));layer.append(c);
     edgeEls.push({e,p,c})});
-  draw();show();save()}
+  filterBar();draw();show();save()}
 const curve=(a,b,c,d)=>{const k=Math.max(50,Math.abs(d-b)/2);return`M${a} ${b}C${a} ${b+k} ${c} ${d-k} ${c} ${d}`};
 function draw(){edgeEls.forEach(({e,p,c})=>{const a=node(e.from),b=node(e.to),x1=a.x+115,y1=a.y+els[a.id].offsetHeight,x2=b.x+115,y2=b.y;
   p.setAttribute('d',curve(x1,y1,x2,y2));c.style.left=(x1+x2)/2+'px';c.style.top=(y1+y2)/2+'px'})}
@@ -151,15 +197,17 @@ const full=n=>title(n)+(n.text.trim()?'\n'+n.text.trim():'');
 function show(){
   Object.values(els).forEach(d=>d.classList.remove('hot','dim'));edgeEls.forEach(x=>{x.p.classList.remove('hot');x.c.classList.remove('hot','dim')});
   if(sel&&!(node(sel.id)&&node(sel.id).end))sel=null;
-  panel.hidden=!sel;panel.textContent='';if(!sel)return;
+  panel.hidden=!sel;panel.textContent='';if(!sel){applyFilter();return}
   const all=routes(sel.id);sel.i=Math.min(sel.i,Math.max(0,all.length-1));
   panel.append(btn('閉じる',()=>{sel=null;show()}),el('h2','',title(node(sel.id))+' への道'));
   if(!all.length){panel.append(el('p','','まだスタートからつながっていません。線をつないでください。'));return}
   panel.append(el('p','',`ルートは${all.length>=50?'50通り以上（先頭の50件を表示）':all.length+'通り'}あります。`));
   const tabs=el('div','tabs');all.forEach((_,i)=>{const b=btn('ルート'+(i+1),()=>{sel.i=i;show()});b.setAttribute('aria-pressed',i===sel.i);tabs.append(b)});panel.append(tabs);
   const path=all[sel.i],ids=new Set([S.nodes[0].id,...path.map(e=>e.to)]),ol=el('ol');
-  ol.append(el('li','',full(S.nodes[0])));
-  path.forEach(e=>{const li=el('li');if(e.label)li.append(el('div','choice','選択：'+e.label));li.append(full(node(e.to)));ol.append(li)});panel.append(ol);
+  const vals=new Map(),step=(li,...texts)=>{const before=listVars(vals);texts.forEach(x=>calc(vals,x));if(listVars(vals)!==before)li.append(el('div','vars','→ '+listVars(vals)));return li};
+  ol.append(step(el('li','',full(S.nodes[0])),S.nodes[0].text));
+  path.forEach(e=>{const li=el('li');if(e.label)li.append(el('div','choice','選択：'+e.label));li.append(full(node(e.to)));ol.append(step(li,e.label,node(e.to).text))});
+  if(vals.size)panel.append(el('p','','このルートの変数　'+listVars(vals)));panel.append(ol);
   S.nodes.forEach(n=>els[n.id].classList.add(ids.has(n.id)?'hot':'dim'));
   edgeEls.forEach(x=>{const on=path.includes(x.e);x.c.classList.add(on?'hot':'dim');if(on)x.p.classList.add('hot')})}
 
@@ -188,7 +236,7 @@ $('loadFile').onclick=()=>$('file').click();
 $('file').onchange=async()=>{const f=$('file').files[0];$('file').value='';if(!f)return;
   try{const d=JSON.parse(await f.text()),num=Number.isFinite,str=v=>typeof v==='string'?v:'';
     if(!d.nodes.length||!d.nodes.every(n=>num(n.id)&&num(n.x)&&num(n.y)))throw 0;
-    const nodes=d.nodes.map(n=>({id:n.id,x:n.x,y:n.y,title:str(n.title),text:str(n.text),end:!!n.end})),ids=new Set(nodes.map(n=>n.id));
+    const nodes=d.nodes.map(n=>({id:n.id,x:n.x,y:n.y,title:str(n.title),text:str(n.text),end:!!n.end,cast:Array.isArray(n.cast)?n.cast.filter(num):[]})),ids=new Set(nodes.map(n=>n.id));
     const edges=d.edges.filter(e=>ids.has(e.from)&&ids.has(e.to)).map(e=>({from:e.from,to:e.to,label:str(e.label)}));
     let chart={chars:S.chars,rels:S.rels,fields:S.fields};
     if(Array.isArray(d.chars)){const fields=(d.fields||[]).filter(x=>num(x.id)).map(x=>({id:x.id,name:str(x.name)}));
@@ -206,7 +254,7 @@ function typing(e,set){let first=true;e.onfocus=()=>first=true;e.oninput=()=>{if
 function setMode(m){if(m!==mode){cams[mode]=cam;mode=m;if(cams[m]){cam=cams[m];camera()}else home()}
   sel=null;openId=null;cid=null;panel.hidden=true;$('cpanel').hidden=true;
   $('tabRoute').setAttribute('aria-pressed',m==='route');$('tabChart').setAttribute('aria-pressed',m==='chart');
-  $('add').hidden=$('addEnd').hidden=m==='chart';$('addChar').hidden=m!=='chart';render()}
+  $('add').hidden=$('addEnd').hidden=m==='chart';$('filter').hidden=true;$('addChar').hidden=m!=='chart';render()}
 function renderChart(){
   ensure();layer.textContent='';lines.textContent='';els={};const cards={},links=[];
   const redraw=()=>links.forEach(k=>k());
@@ -245,7 +293,7 @@ function showChar(){
   const box=$('cpanel'),c=chr(cid);box.hidden=!c;box.textContent='';if(!c)return;
   box.append(btn('閉じる',()=>{cid=null;render()}),el('h2','','キャラの詳細'));
   const name=typing(el('input','box'),v=>{c.name=v;const t=layer.querySelector(`.char[data-id="${c.id}"] span`);if(t)t.textContent=cname(c)});
-  name.value=c.name;name.placeholder='名前';name.setAttribute('aria-label','名前');box.append(name);
+  name.value=c.name;let old=c.name;name.addEventListener('focus',()=>old=c.name);name.addEventListener('change',()=>{renameTags(c,old);old=c.name});name.placeholder='名前';name.setAttribute('aria-label','名前');box.append(name);
   S.fields.forEach(f=>{
     const head=el('div','row'),fn=typing(el('input','fname'),v=>f.name=v);fn.value=f.name;fn.setAttribute('aria-label','項目名');
     let sure=false;const del=btn('×',()=>{if(!sure){sure=true;del.textContent='全員から削除';return}snap();S.fields=S.fields.filter(x=>x!==f);S.chars.forEach(x=>delete x.info[f.id]);save();showChar()},'項目を削除');
@@ -260,6 +308,8 @@ function showChar(){
 $('addChar').onclick=()=>{snap();const r=view.getBoundingClientRect(),p=point({clientX:r.left+r.width/3,clientY:r.top+r.height/3});
   while(S.chars.some(c=>Math.abs(c.x-p.x)<160&&Math.abs(c.y-p.y)<70))p.y+=110;
   const c={id:nextId(S.chars),x:p.x,y:p.y,name:'',memo:'',info:{}};S.chars.push(c);cid=c.id;render();$('cpanel').querySelector('input').focus({preventScroll:true})};
+$('helpBtn').onclick=async()=>{const h=$('help'),t=$('helpText');h.hidden=!h.hidden;if(h.hidden)return;t.textContent='読み込み中…';
+  try{const r=await fetch('README.md',{cache:'no-cache'});if(!r.ok)throw 0;t.textContent=await r.text()}catch(e){t.textContent='README.md を読み込めませんでした。index.html と同じ場所に置いてください。'}};$('helpClose').onclick=()=>$('help').hidden=true;
 $('tabRoute').onclick=()=>setMode('route');$('tabChart').onclick=()=>setMode('chart');
 ensure();$('undo').disabled=true;home();setMode('route');mark();
 </script>
