@@ -27,7 +27,7 @@ small{display:block;opacity:.6;font-size:11px}
 </head>
 <body>
 <header><a href="./" aria-label="ホームへ">←</a><h1>かにポスト</h1><button id="reload">更新</button></header>
-<main><textarea id="text" maxlength="1000" placeholder="管理者へのメッセージ" aria-label="管理者へのメッセージ"></textarea><button id="send">送る</button><div id="msg" role="status"></div><div id="list"></div></main>
+<main><textarea id="text" maxlength="1000" placeholder="助けて管理人っ" aria-label="助けて管理人っ"></textarea><button id="send">送る</button><div id="msg" role="status"></div><div id="list"></div><p style="text-align:center;opacity:.6;font-size:13px;margin-top:32px">気が向いたら暴言を返信するアプリ</p></main>
 <script>
 const API=''; // ここにウェブアプリのURL（…/exec）を入れる
 const $=id=>document.getElementById(id),KEY='kani-post-id',say=t=>$('msg').textContent=t;
@@ -36,7 +36,7 @@ if(!id){id=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(1
 function bubble(cls,text,note){const d=document.createElement('div');d.className=cls;d.textContent=text;const s=document.createElement('small');s.textContent=note;d.append(s);return d}
 async function load(){if(!API)return say('受け取り先がまだ設定されていません。');say('読み込み中…');
   try{const list=await(await fetch(API+'?id='+id)).json();$('list').textContent='';
-    list.reverse().forEach(x=>{$('list').append(bubble('m',x.text,new Date(x.time).toLocaleString('ja-JP')));if(x.reply)$('list').append(bubble('a',x.reply,'管理者より'))});say(list.length?'':'まだメッセージはありません。')}
+    list.reverse().forEach(x=>{if(x.reply)$('list').append(bubble('a',x.reply,'管理人より'));$('list').append(bubble('m',x.text,new Date(x.time).toLocaleString('ja-JP')))});say(list.length?'':'まだメッセージはありません。')}
   catch(e){say('読み込めませんでした。通信を確認して「更新」を押してください。')}}
 $('send').onclick=async()=>{const text=$('text').value.trim();if(!text)return;if(!API)return load();$('send').disabled=true;say('送信中…');
   try{const r=await(await fetch(API,{method:'POST',body:JSON.stringify({id,text})})).json();if(!r.ok)throw 0;$('text').value='';await load()}
