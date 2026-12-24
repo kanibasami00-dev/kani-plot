@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>かにWiki</title>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#edf0f3;--card:#fff;--ink:#1d2a44;--line:#8591a8;--hot:#c8372d;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#171c27;--card:#222a39;--ink:#e6eaf3;--line:#77839b;--hot:#ff7a6b;color-scheme:dark}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Maru Gothic","Hiragino Maru Gothic ProN",sans-serif;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+h1{font-size:22px;margin:0}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:20px;padding:4px 14px;cursor:pointer}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 12px;background:var(--card);border-bottom:1px solid var(--line)}
+header h1{margin-right:auto}header a{font-size:24px;padding:0 8px}
+main{max-width:720px;margin:auto;padding:16px}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:8px 12px;width:100%;margin-bottom:8px}
+textarea{min-height:45vh}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+[aria-pressed="true"]{background:var(--ink);color:var(--card)}
+.item{display:block;width:100%;text-align:left;border-radius:12px;margin-bottom:6px;padding:10px 14px}
+.item small{opacity:.6;margin-left:8px}
+.body{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--card);border-radius:14px;padding:16px;margin-bottom:12px}
+.body h3{margin:8px 0 0;border-bottom:1.5px solid var(--line);font-size:18px}
+.link{border:0;background:none;padding:0;text-decoration:underline;color:#2f6fd0;border-radius:0}
+.link.none{color:var(--hot)}
+</style>
+<script>try{if(!sessionStorage.getItem('kani-in'))location.replace('./')}catch(e){}addEventListener('pageshow',e=>{if(e.persisted)location.reload()});</script>
+</head>
+<body>
+<header><a href="./" aria-label="ホームへ">←</a><h1>かにWiki</h1><button id="save">保存</button></header>
+<main id="main"></main>
+<script>
+const $=id=>document.getElementById(id),KEY='kani-wiki-v1',CATS=['キャラ','場所','用語','その他'];
+let pages=[],cat='すべて',query='',warn='';
+try{pages=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
+const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(pages));warn=''}catch(e){warn='自動保存できませんでした。「保存」でファイルに残してください。'}};
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
+const btn=(text,fn,cls)=>{const b=el('button',cls,text);b.onclick=fn;return b};
+const find=name=>pages.find(p=>p.name===name);
+const create=(name,c)=>{const p={id:Math.max(0,...pages.map(x=>x.id))+1,name,cat:c,body:''};pages.push(p);store();return p};
+function screen(...nodes){const m=$('main');m.textContent='';if(warn)m.append(el('p','',warn));m.append(...nodes);scrollTo(0,0)}
+function home(){
+  const tabs=el('div','row'),list=el('div'),search=el('input'),tools=el('div','row');search.placeholder='記事を検索';search.value=query;
+  const fill=()=>{list.textContent='';const hit=pages.filter(p=>(cat==='すべて'||p.cat===cat)&&(p.name+p.body).includes(query)).sort((a,b)=>a.name.localeCompare(b.name,'ja'));
+    hit.forEach(p=>{const b=btn(p.name||'（無題）',()=>show(p),'item');b.append(el('small','',p.cat));list.append(b)});if(!hit.length)list.append(el('p','','記事がありません。'))};
+  ['すべて',...CATS].forEach(c=>{const b=btn(c,()=>{cat=c;home()});b.setAttribute('aria-pressed',c===cat);tabs.append(b)});
+  search.oninput=()=>{query=search.value;fill()};
+  tools.append(btn('＋新しい記事',()=>edit(create('',cat==='すべて'?'キャラ':cat))),btn('ぷろったーから取り込む',take));
+  fill();screen(tabs,search,tools,list)}
+function take(){let d;try{d=JSON.parse(localStorage.getItem('route-plot-v1'))||{}}catch(e){d={}}let n=0;
+  const add=(name,c,body)=>{name=(name||'').trim();if(!name||find(name))return;create(name,c).body=body;n++};
+  (d.chars||[]).forEach(x=>add(x.name,'キャラ',[...(d.fields||[]).map(f=>f.name+'：'+((x.info||{})[f.id]||'')),x.memo||''].join('\n').trim()));
+  (d.places||[]).forEach(x=>add(x.name,'場所',x.memo||''));store();home();alertLine(n?n+'件の記事を作りました。':'新しく取り込むキャラや場所はありません。')}
+const alertLine=t=>$('main').prepend(el('p','',t));
+function show(p){
+  const body=el('div','body');
+  p.body.split('\n').forEach(line=>{const head=line.startsWith('## '),box=head?el('h3'):el('div');if(head)line=line.slice(3);
+    line.split(/(\[\[[^\]]+\]\])/).forEach(part=>{const m=part.match(/^\[\[([^\]]+)\]\]$/);if(!m){box.append(part);return}const to=find(m[1]);
+      box.append(btn(m[1],()=>to?show(to):edit(create(m[1],'その他')),'link'+(to?'':' none')))});
+    if(!box.childNodes.length)box.append(el('br'));body.append(box)});
+  const top=el('div','row');top.append(btn('一覧へ',home),btn('編集',()=>edit(p)));
+  const back=el('div','row');pages.filter(x=>x!==p&&p.name&&x.body.includes('[['+p.name+']]')).forEach(x=>back.append(btn(x.name,()=>show(x))));
+  screen(top,el('small','',p.cat),el('h2','',p.name||'（無題）'),body,...(back.childNodes.length?[el('b','','この記事にリンクしている記事'),back]:[]))}
+function edit(p){
+  const name=el('input'),sel=el('select'),text=el('textarea'),top=el('div','row');let old=p.name;
+  name.value=p.name;name.placeholder='記事の名前';CATS.forEach(c=>sel.append(new Option(c)));sel.value=p.cat;text.value=p.body;text.placeholder='本文\n## 見出し\n[[記事の名前]] でリンク';
+  name.oninput=()=>{p.name=name.value.trim();store()};sel.onchange=()=>{p.cat=sel.value;store()};text.oninput=()=>{p.body=text.value;store()};
+  name.onchange=()=>{if(old&&p.name){pages.forEach(x=>x.body=x.body.split('[['+old+']]').join('[['+p.name+']]'));text.value=p.body;store()}old=p.name};
+  let sure=false;const del=btn('削除',()=>{if(!sure){sure=true;del.textContent='もう一度押すと削除';return}pages=pages.filter(x=>x!==p);store();home()});
+  top.append(btn('できた',()=>{if(!p.name&&!p.body){pages=pages.filter(x=>x!==p);store();home()}else show(p)}),del);
+  screen(top,name,sel,text);if(!p.name)name.focus()}
+$('save').onclick=()=>{const data={wiki:JSON.stringify(pages)};for(const[n,k]of Object.entries({plot:'route-plot-v1',poi:'kani-poi-v1',post:'kani-post-id',timer:'kani-timer-v1'}))data[n]=localStorage.getItem(k);
+  const a=el('a'),u=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));a.href=u;a.download='kani-save-'+new Date().toISOString().slice(0,10)+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),10000)};
+home();
+</script>
+</body>
+</html>

@@ -337,7 +337,7 @@ const mark=()=>setTimeout(()=>$('clear').disabled=!target());
 ['pointerup','click','focusin','keyup'].forEach(t=>addEventListener(t,mark));
 $('clear').onclick=()=>{const del=target();if(del){del();pick(null);mark()}};
 $('in').onclick=()=>zoom(1.2);$('out').onclick=()=>zoom(1/1.2);$('home').onclick=home;
-$('saveFile').onclick=()=>{const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify({plot:JSON.stringify(S),poi:localStorage.getItem('kani-poi-v1'),post:localStorage.getItem('kani-post-id'),timer:localStorage.getItem('kani-timer-v1')})],{type:'application/json'})),d=new Date(),p=v=>String(v).padStart(2,'0');
+$('saveFile').onclick=()=>{const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify({plot:JSON.stringify(S),poi:localStorage.getItem('kani-poi-v1'),post:localStorage.getItem('kani-post-id'),timer:localStorage.getItem('kani-timer-v1'),wiki:localStorage.getItem('kani-wiki-v1')})],{type:'application/json'})),d=new Date(),p=v=>String(v).padStart(2,'0');
   a.href=url;a.download=`kani-save-${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.json`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000)};
 $('loadFile').onclick=()=>$('file').click();
 $('file').onchange=async()=>{const f=$('file').files[0];$('file').value='';if(!f)return;

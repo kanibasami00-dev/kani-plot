@@ -94,7 +94,7 @@ function tab(box){$('write').hidden=box;$('box').hidden=!box;$('tabW').setAttrib
 $('tabW').onclick=()=>tab(false);$('tabB').onclick=()=>tab(true);$('send').onclick=send;
 $('text').onkeydown=e=>{if(e.key!=='Enter'||e.isComposing||e.keyCode===229)return;e.preventDefault();send()};
 $('text').oninput=()=>{const t=$('text');t.style.height='36px';t.style.height=Math.min(120,t.scrollHeight)+'px'};
-$('save').onclick=()=>{const a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify({plot:localStorage.getItem('route-plot-v1'),poi:JSON.stringify(posts),post:localStorage.getItem('kani-post-id'),timer:localStorage.getItem('kani-timer-v1')})],{type:'application/json'}));a.href=u;a.download='kani-save-'+new Date().toISOString().slice(0,10)+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),10000)};
+$('save').onclick=()=>{const a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify({plot:localStorage.getItem('route-plot-v1'),poi:JSON.stringify(posts),post:localStorage.getItem('kani-post-id'),timer:localStorage.getItem('kani-timer-v1'),wiki:localStorage.getItem('kani-wiki-v1')})],{type:'application/json'}));a.href=u;a.download='kani-save-'+new Date().toISOString().slice(0,10)+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),10000)};
 $('load').onclick=()=>$('file').click();
 $('file').onchange=async()=>{const f=$('file').files[0];$('file').value='';if(!f)return;
   try{let d=JSON.parse(await f.text());if(typeof d.poi==='string')d=JSON.parse(d.poi);if(!Array.isArray(d))throw 0;const have=new Set(posts.map(p=>p.id));
