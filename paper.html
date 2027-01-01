@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>かにぺーぱー</title>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#edf0f3;--card:#fff;--ink:#1d2a44;--line:#8591a8;--hot:#c8372d;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#171c27;--card:#222a39;--ink:#e6eaf3;--line:#77839b;--hot:#ff7a6b;color-scheme:dark}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Maru Gothic","Hiragino Maru Gothic ProN",sans-serif;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+h1{font-size:22px;margin:0}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:20px;padding:4px 14px;cursor:pointer}
+header{display:flex;gap:8px;align-items:center;padding:8px 12px;background:var(--card)}
+header h1{margin-right:auto}header a{font-size:24px;padding:0 8px}
+#scroll{padding:16px 10px 55vh}
+#paper{max-width:820px;margin:auto;background:#f6f1e3;color:#222;padding:16px;min-height:70vh;box-shadow:0 10px 30px #0004;font-family:"Hiragino Mincho ProN","Yu Mincho",serif}
+#mast{text-align:center;font-size:36px;font-weight:700;letter-spacing:.3em;border-bottom:4px double #222;padding-bottom:8px;margin-bottom:12px}
+#grid{display:grid;grid-template-columns:repeat(12,1fr);gap:10px;align-items:start}
+article{position:relative;border:1px solid #2225;padding:10px 12px 16px;min-width:0;overflow-wrap:anywhere;line-break:strict;cursor:pointer;line-height:1.7}
+.w{display:inline-block;max-width:100%}
+article{scroll-margin:70px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+article.moving{opacity:.7;outline:3px dashed var(--hot);transform:scale(.98)}
+.edge{position:absolute;touch-action:none;z-index:1;box-shadow:none!important}
+.edge.l{top:0;bottom:22px;left:-7px;width:20px;cursor:ew-resize}
+.edge.b{left:22px;right:0;bottom:-7px;height:20px;cursor:ns-resize}
+.edge.c{left:-7px;bottom:-7px;width:30px;height:30px;cursor:nesw-resize}
+.edge.c::after{content:"";position:absolute;left:10px;bottom:10px;width:10px;height:10px;border:solid #2226;border-width:0 0 2px 2px}
+.w{display:inline-block;max-width:100%;max-inline-size:100%}
+#grid{display:block!important;position:relative}
+article{position:absolute!important;margin:0;background:#f6f1e3}
+article.v{display:flex;flex-direction:row-reverse;align-items:flex-start;gap:10px}
+article.v h2{writing-mode:vertical-rl;text-orientation:upright;border-bottom:0;border-left:2px solid #222;margin:0;padding-left:6px;flex:none;max-width:60%}
+article.v p{flex:1;min-width:0}
+article h2{font-size:1.6em;line-height:1.3;margin:0 0 6px;border-bottom:2px solid #222}
+article p{white-space:pre-wrap;margin:0}
+article.on{outline:3px solid var(--hot)}
+#add{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom,0px));padding:12px 20px;z-index:5}
+#editor{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -8px 24px #0003;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));max-height:50vh;overflow:auto}
+#editor input[type=text],#editor textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px;margin-bottom:6px}
+#editor textarea{height:96px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.row input{flex:1;min-width:140px}
+</style>
+<style id="kani-ui">
+:root:root{--bg:#f4f5f9;--card:#ffffff;--ink:#1b1d29;--line:#c9cddb;--dot:#d3d7e4;--accent:#5457d6}
+@media(prefers-color-scheme:dark){:root:root{--bg:#101117;--card:#1b1d27;--ink:#eceef6;--line:#454a5e;--dot:#2c3040;--accent:#7f83f2}}
+body{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button{border:1px solid var(--line);border-radius:10px;box-shadow:0 1px 2px #1b1d2914;transition:transform .12s,box-shadow .12s,background .12s}
+button:active:not(:disabled){transform:scale(.96);box-shadow:none}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+header{border-bottom:1px solid var(--dot)!important;box-shadow:0 2px 14px #1b1d290f;gap:8px!important;position:relative;z-index:4}
+header h1{letter-spacing:.04em}
+[aria-pressed="true"],#layers [aria-pressed="true"],#filter [aria-pressed="true"]{background:var(--accent)!important;border-color:var(--accent)!important;color:#fff!important}
+.big,.main,#send{background:linear-gradient(135deg,#6a6ff0,#4b44c4)!important;border-color:transparent!important;color:#fff!important;border-radius:999px;box-shadow:0 6px 18px #5457d650}
+.node,.folder,.place,.char{border-width:1px!important;box-shadow:0 4px 16px #1b1d291f}
+.node{border-radius:14px}.node.end{border:3px double var(--end)!important}.node.hot,.char.on,.place.on{box-shadow:0 0 0 3px var(--hot),0 6px 18px #1b1d2933}
+.place,.folder{border-radius:14px}
+aside{box-shadow:-8px 0 30px #1b1d2924}
+.item,#note,.body,#grid div,#result{box-shadow:0 3px 12px #1b1d2914;border-color:var(--dot)!important}
+#unsaved{position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:15;background:#1b1d29;color:#fff;border-radius:999px;padding:6px 14px;font-size:12px;text-decoration:none;box-shadow:0 4px 14px #0005}
+#unsaved::before{content:"●";color:#ffb02e;margin-right:6px}
+</style>
+<script id="kani-dirty">
+(()=>{const K=['route-plot-v1','kani-poi-v1','kani-timer-v1','kani-wiki-v1','kani-paper-v1'];
+const sig=()=>{let s='';try{K.forEach(k=>s+=(localStorage.getItem(k)||'')+'|')}catch(e){}let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>0;return s.length>K.length?s.length+':'+h:''};
+window.kaniSaved=()=>{try{localStorage.setItem('kani-saved',sig())}catch(e){}};
+const dirty=()=>{const s=sig();let last='';try{last=localStorage.getItem('kani-saved')}catch(e){}return!!s&&s!==last};
+let internal=false;addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href]');if(a&&!a.download&&!a.href.startsWith('blob:')){internal=true;setTimeout(()=>internal=false,1500)}},true);
+addEventListener('beforeunload',e=>{if(!internal&&dirty()){e.preventDefault();e.returnValue=''}});
+addEventListener('DOMContentLoaded',()=>{const home=document.getElementById('home'),a=document.createElement('a');a.id='unsaved';a.href='./';a.textContent=home?'未保存の変更があります':'未保存・ホームで保存';document.body.append(a);
+  const show=()=>a.hidden=!dirty()||(home&&home.hidden);show();setInterval(show,1000)})})();
+</script>
+<script>addEventListener('pageshow',e=>{if(e.persisted)location.reload()});</script>
+</head>
+<body>
+<header><a href="./" aria-label="ホームへ">←</a><h1>かにぺーぱー</h1></header>
+<div id="scroll"><div id="paper"><div id="grid"></div></div></div>
+<button id="add" class="main">＋記事</button>
+<div id="editor" hidden><input type="text" id="head" placeholder="見出し" aria-label="見出し"><textarea id="body" placeholder="本文" aria-label="本文"></textarea>
+<div class="row"><button id="dir"></button><button id="del">削除</button><button id="done" class="main">完成</button></div></div>
+<script>
+const $=id=>document.getElementById(id),KEY='kani-paper-v1',OLD=[3,4,6,8,12];
+let list=[],cur=null,sure=false;
+try{list=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
+list.forEach(a=>{a.w=a.w||OLD[a.size-1]||6;a.h=a.h||160});
+const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(list))}catch(e){alertBox()}};
+const alertBox=()=>{$('grid').prepend(document.createTextNode('この端末に保存できませんでした。'))};
+const seg=window.Intl&&Intl.Segmenter?new Intl.Segmenter('ja',{granularity:'word'}):null;
+function phrases(el,text){el.textContent='';text.split('\n').forEach((line,i)=>{if(i)el.append(document.createElement('br'));if(!seg){el.append(line);return}
+  const out=[];let open='';for(const{segment:g}of seg.segment(line)){
+    if(/^[「『（(【〈《“]+$/.test(g)){open+=g;continue}
+    if(out.length&&!open&&/^([ぁ-ゖー]{1,3}|[、。，．！？!?」』）)】〉》”…・ 　]+)$/.test(g))out[out.length-1]+=g;else{out.push(open+g);open=''}}
+  if(open)out.push(open);out.forEach(w=>{const sp=document.createElement('span');sp.className='w';sp.textContent=w;el.append(sp)})})}
+function fit(e,a){const cw=$('grid').clientWidth,width=(cw-110)/12*a.w+10*(a.w-1);e.style.gridColumn='span '+a.w;e.style.minHeight=a.h+'px';
+  e.style.fontSize=Math.max(10,Math.min(36,Math.sqrt(Math.max(1,width)*a.h)/20))+'px'}
+const GAP=10,cw=()=>$('grid').clientWidth,col=()=>(cw()+GAP)/12;
+const els=new Map();
+function fit(e,a){const width=a.w*col()-GAP;Object.assign(e.style,{right:a.x*col()+'px',top:a.y+'px',width:width+'px',minHeight:a.h+'px'});
+  e.style.fontSize=Math.max(10,Math.min(36,Math.sqrt(Math.max(1,width)*a.h)/20))+'px';const h=e.querySelector('h2');h.style.height=a.v?Math.max(40,a.h-30)+'px':''}
+const height=a=>els.get(a)?els.get(a).offsetHeight:a.h;
+const hits=(a,b)=>a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+height(b)+GAP&&b.y<a.y+height(a)+GAP;
+function grow(){$('grid').style.height=Math.max(300,...list.map(a=>a.y+height(a)))+'px'}
+function layout(first){const done=first?[first]:[];list.filter(a=>a!==first).sort((a,b)=>a.y-b.y||a.x-b.x).forEach(a=>{let b;while((b=done.find(o=>hits(a,o))))a.y=Math.ceil((b.y+height(b)+GAP)/10)*10;done.push(a)});
+  list.forEach(a=>els.get(a)&&(els.get(a).style.top=a.y+'px'));grow();store()}
+function spot(a){const done=list.filter(o=>o!==a&&o.x!=null);for(let y=0;;y+=10)for(let x=0;x<=12-a.w;x++){a.x=x;a.y=y;if(!done.some(o=>hits(a,o)))return}}
+let justMoved=false,base=null,lastTouch=0;
+const keep=()=>base=new Map(list.map(o=>[o,o.y]));
+function track(e,a,begin,move){return ev=>{if(ev.button)return;const touch=ev.type==='touchstart';if(touch)lastTouch=Date.now();else if(Date.now()-lastTouch<800)return;const pt=v=>touch?(v.touches[0]||v.changedTouches[0]):v;
+  if(ev.target.classList.contains('edge')!==!!begin.edge||(touch&&ev.touches.length>1))return;
+  const sx=pt(ev).clientX,sy=pt(ev).clientY+scrollY;let on=false,timer=0;
+  const start=()=>{on=true;e.classList.add('moving');e.style.zIndex=5;begin()};
+  if(begin.edge){ev.preventDefault();ev.stopPropagation();start()}else if(touch)timer=setTimeout(start,300);
+  const mm=v=>{if(!touch&&v.buttons===0)return end();const p=pt(v),dx=p.clientX-sx;let dy=p.clientY+scrollY-sy;
+    if(!on){if(Math.hypot(dx,dy)<8)return;if(touch){clearTimeout(timer);return end()}start()}
+    v.preventDefault();if(p.clientY<90)scrollBy(0,-14);if(p.clientY>innerHeight-90)scrollBy(0,14);move(dx,p.clientY+scrollY-sy);fit(e,a);grow()};
+  const names=touch?['touchmove','touchend','touchcancel']:['mousemove','mouseup'];
+  const end=v=>{clearTimeout(timer);names.forEach((n,i)=>removeEventListener(n,i?end:mm));if(!on)return;on=false;if(v&&v.cancelable)v.preventDefault();
+    e.classList.remove('moving');e.style.zIndex='';layout(a);if(cur)keep();justMoved=true;setTimeout(()=>justMoved=false,300)};
+  names.forEach((n,i)=>addEventListener(n,i?end:mm,{passive:false}))}}
+function movable(e,a){let ox,oy;const begin=()=>{ox=a.x;oy=a.y};
+  const h=track(e,a,begin,(dx,dy)=>{a.x=Math.max(0,Math.min(12-a.w,Math.round(ox-dx/col())));a.y=Math.max(0,Math.round((oy+dy)/10)*10)});
+  e.addEventListener('mousedown',h);e.addEventListener('touchstart',h,{passive:true})}
+function sizer(x,e,a,d){let w,h;const begin=()=>{w=a.w;h=e.offsetHeight};begin.edge=true;
+  const go=track(e,a,begin,(dx,dy)=>{if(d!=='b')a.w=Math.max(2,Math.min(12-a.x,Math.round(w-dx/col())));if(d!=='l')a.h=Math.max(70,Math.min(900,Math.round(h+dy)))});
+  x.addEventListener('mousedown',go);x.addEventListener('touchstart',go,{passive:false})}
+function draw(){const g=$('grid');g.textContent='';els.clear();if(!list.length){g.textContent='「＋記事」で最初の記事を書こう';g.style.height='';return}
+  list.forEach(a=>{const e=document.createElement('article'),h=document.createElement('h2'),p=document.createElement('p');
+    phrases(h,a.head||'（見出し）');phrases(p,a.body);e.append(h,p);e.className=(a.v?'v ':'')+(a===cur?'on':'');e.tabIndex=0;
+    ['l','b','c'].forEach(d=>{const x=document.createElement('div');x.className='edge '+d;sizer(x,e,a,d);x.onclick=ev=>ev.stopPropagation();e.append(x)});
+    movable(e,a);e.onclick=()=>{if(!justMoved)open(a)};e.onkeydown=k=>{if(k.key==='Enter')open(a)};g.append(e);els.set(a,e);
+    if(a.x==null){a.x=0;a.y=0;fit(e,a);spot(a)}fit(e,a)});
+  if(cur&&base)list.forEach(o=>{if(o!==cur&&base.has(o))o.y=base.get(o)});layout(cur)}
+const label=()=>$('dir').textContent=cur&&cur.v?'見出し：縦（右）':'見出し：横（上）';
+function open(a){if(a&&a!==cur)keep();cur=a;sure=false;$('del').textContent='削除';$('editor').hidden=!a;$('add').hidden=!!a;if(a){$('head').value=a.head;$('body').value=a.body;label()}draw();const on=document.querySelector('article.on');if(on)on.scrollIntoView({block:'start'})}
+$('add').onclick=()=>{const a={id:Date.now(),head:'',body:'',w:6,h:160,v:false};list.push(a);store();open(a);$('head').focus()};
+$('head').oninput=()=>{cur.head=$('head').value;store();draw()};$('body').oninput=()=>{cur.body=$('body').value;store();draw()};
+$('dir').onclick=()=>{cur.v=!cur.v;store();label();draw()};
+$('del').onclick=()=>{if(!sure){sure=true;$('del').textContent='もう一度で削除';return}list=list.filter(a=>a!==cur);store();open(null)};
+$('done').onclick=()=>{const a=cur;if(!a.head&&!a.body){list=list.filter(o=>o!==a);if(base)list.forEach(o=>{if(base.has(o))o.y=base.get(o)});base=null;store();open(null);return}
+  base=null;open(null);const e=els.get(a);if(e){e.scrollIntoView({block:'center'});e.animate([{background:'#ffe58a'},{background:'#f6f1e3'}],{duration:1200})}};
+addEventListener('resize',draw);draw();
+</script>
+</body>
+</html>

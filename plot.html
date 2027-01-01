@@ -120,7 +120,7 @@ nav #helpBtn{flex:none;font-weight:400;font-size:12px}
 .drop-on{background:#ffd54a66!important;box-shadow:0 0 0 5px #f5a800!important}
 nav a{text-decoration:none;font-size:18px;align-self:center;padding:0 6px}
 </style>
-<script>try{if(!sessionStorage.getItem('kani-in'))location.replace('./')}catch(e){}addEventListener('pageshow',e=>{if(e.persisted)location.reload()});</script>
+<script>addEventListener('pageshow',e=>{if(e.persisted)location.reload()});</script>
 <style id="kani-ui">
 :root:root{--bg:#f4f5f9;--card:#ffffff;--ink:#1b1d29;--line:#c9cddb;--dot:#d3d7e4;--accent:#5457d6}
 @media(prefers-color-scheme:dark){:root:root{--bg:#101117;--card:#1b1d27;--ink:#eceef6;--line:#454a5e;--dot:#2c3040;--accent:#7f83f2}}
@@ -141,7 +141,7 @@ aside{box-shadow:-8px 0 30px #1b1d2924}
 #unsaved::before{content:"●";color:#ffb02e;margin-right:6px}
 </style>
 <script id="kani-dirty">
-(()=>{const K=['route-plot-v1','kani-poi-v1','kani-timer-v1','kani-wiki-v1'];
+(()=>{const K=['route-plot-v1','kani-poi-v1','kani-timer-v1','kani-wiki-v1','kani-paper-v1'];
 const sig=()=>{let s='';try{K.forEach(k=>s+=(localStorage.getItem(k)||'')+'|')}catch(e){}let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>0;return s.length>K.length?s.length+':'+h:''};
 window.kaniSaved=()=>{try{localStorage.setItem('kani-saved',sig())}catch(e){}};
 const dirty=()=>{const s=sig();let last='';try{last=localStorage.getItem('kani-saved')}catch(e){}return!!s&&s!==last};
@@ -153,9 +153,9 @@ addEventListener('DOMContentLoaded',()=>{const home=document.getElementById('hom
 </head>
 <body>
 <header>
-<nav><a href="./" aria-label="ホームへ" title="ホームへ">←</a><button id="tabRoute">ルート</button><button id="tabChart">相関図</button><button id="tabMap">マップ</button><button id="playBtn">▶プレイ</button><button id="helpBtn">説明書</button></nav>
+<nav><a href="./" aria-label="ホームへ" title="ホームへ">←</a><button id="tabRoute">ルート</button><button id="tabChart">相関図</button><button id="tabMap">マップ</button><button id="playBtn" aria-label="プレイ" title="プレイ">▶</button><button id="helpBtn">説明書</button></nav>
 <h1>かにぷろったー</h1>
-<button id="addPlace" hidden>＋場所</button><button id="addChar" hidden>＋キャラ</button><button id="undo" aria-label="元に戻す" title="元に戻す">↶</button><button id="saveFile" hidden>保存</button><button id="loadFile">開く</button><input type="file" id="file" accept=".json,application/json" hidden>
+<button id="addPlace" hidden>＋場所</button><button id="addChar" hidden>＋キャラ</button><button id="undo" aria-label="元に戻す" title="元に戻す">↶</button><button id="saveFile" hidden>保存</button><button id="loadFile" hidden>開く</button><input type="file" id="file" accept=".json,application/json" hidden>
 <button id="addFolder">＋フォルダ</button><button id="add">＋場面</button><button id="addEnd">＋END</button>
 <button id="out" aria-label="縮小" title="縮小">－</button><button id="in" aria-label="拡大" title="拡大">＋</button><button id="home" aria-label="スタートへ戻る" title="スタートへ戻る">⌂</button><button id="clear" aria-label="選択中のものを削除" title="選択中のものを削除">🗑</button>
 </header>
@@ -517,5 +517,6 @@ $('addFolder').onclick=()=>{snap();const r=view.getBoundingClientRect(),p=point(
 $('tabRoute').onclick=()=>setMode('route');$('tabChart').onclick=()=>setMode('chart');
 ensure();$('undo').disabled=true;home();setMode('route');mark();
 </script>
+<style>nav #playBtn{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom,0px));width:62px;height:62px;flex:none;border-radius:50%;padding:0 0 0 4px;font-size:24px;background:var(--accent);color:#fff;border:0;box-shadow:0 8px 20px #0005;z-index:10}</style>
 </body>
 </html>

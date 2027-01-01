@@ -32,7 +32,7 @@ textarea{flex:1;min-width:0;height:36px;max-height:120px;padding:4px 0;border:0;
 #open p{white-space:pre-wrap;overflow-wrap:anywhere;font-size:19px}
 #msg{width:100%;color:var(--hot);font-size:13px}
 </style>
-<script>try{if(!sessionStorage.getItem('kani-in'))location.replace('./')}catch(e){}addEventListener('pageshow',e=>{if(e.persisted)location.reload()});</script>
+<script>addEventListener('pageshow',e=>{if(e.persisted)location.reload()});</script>
 <style id="kani-ui">
 :root:root{--bg:#f4f5f9;--card:#ffffff;--ink:#1b1d29;--line:#c9cddb;--dot:#d3d7e4;--accent:#5457d6}
 @media(prefers-color-scheme:dark){:root:root{--bg:#101117;--card:#1b1d27;--ink:#eceef6;--line:#454a5e;--dot:#2c3040;--accent:#7f83f2}}
@@ -53,7 +53,7 @@ aside{box-shadow:-8px 0 30px #1b1d2924}
 #unsaved::before{content:"●";color:#ffb02e;margin-right:6px}
 </style>
 <script id="kani-dirty">
-(()=>{const K=['route-plot-v1','kani-poi-v1','kani-timer-v1','kani-wiki-v1'];
+(()=>{const K=['route-plot-v1','kani-poi-v1','kani-timer-v1','kani-wiki-v1','kani-paper-v1'];
 const sig=()=>{let s='';try{K.forEach(k=>s+=(localStorage.getItem(k)||'')+'|')}catch(e){}let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>0;return s.length>K.length?s.length+':'+h:''};
 window.kaniSaved=()=>{try{localStorage.setItem('kani-saved',sig())}catch(e){}};
 const dirty=()=>{const s=sig();let last='';try{last=localStorage.getItem('kani-saved')}catch(e){}return!!s&&s!==last};
@@ -66,7 +66,7 @@ addEventListener('DOMContentLoaded',()=>{const home=document.getElementById('hom
 <body>
 <header><a href="./" aria-label="ホームへ">←</a><h1>かにぽいぽい</h1>
 <button id="tabW" aria-pressed="true">投げる</button><button id="tabB" aria-pressed="false">おもちゃ箱</button>
-<button id="save" hidden>保存</button><button id="load">開く</button><input type="file" id="file" accept=".json" hidden><div id="msg" hidden></div></header>
+<button id="save" hidden>保存</button><button id="load" hidden>開く</button><input type="file" id="file" accept=".json" hidden><div id="msg" hidden></div></header>
 <div id="write"><div id="note"><textarea id="text" rows="1" enterkeyhint="send" placeholder="書いて Enter" aria-label="アイデア"></textarea><button id="send">ぽいっ</button></div></div>
 <div id="box" hidden></div>
 <div id="open" hidden><div><p id="full"></p><small id="when"></small><br><button id="close">戻す</button> <button id="del">捨てる</button></div></div>
