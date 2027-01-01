@@ -30,9 +30,38 @@ textarea{min-height:45vh}
 .link.none{color:var(--hot)}
 </style>
 <script>try{if(!sessionStorage.getItem('kani-in'))location.replace('./')}catch(e){}addEventListener('pageshow',e=>{if(e.persisted)location.reload()});</script>
+<style id="kani-ui">
+:root:root{--bg:#f4f5f9;--card:#ffffff;--ink:#1b1d29;--line:#c9cddb;--dot:#d3d7e4;--accent:#5457d6}
+@media(prefers-color-scheme:dark){:root:root{--bg:#101117;--card:#1b1d27;--ink:#eceef6;--line:#454a5e;--dot:#2c3040;--accent:#7f83f2}}
+body{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button{border:1px solid var(--line);border-radius:10px;box-shadow:0 1px 2px #1b1d2914;transition:transform .12s,box-shadow .12s,background .12s}
+button:active:not(:disabled){transform:scale(.96);box-shadow:none}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+header{border-bottom:1px solid var(--dot)!important;box-shadow:0 2px 14px #1b1d290f;gap:8px!important;position:relative;z-index:4}
+header h1{letter-spacing:.04em}
+[aria-pressed="true"],#layers [aria-pressed="true"],#filter [aria-pressed="true"]{background:var(--accent)!important;border-color:var(--accent)!important;color:#fff!important}
+.big,.main,#send{background:linear-gradient(135deg,#6a6ff0,#4b44c4)!important;border-color:transparent!important;color:#fff!important;border-radius:999px;box-shadow:0 6px 18px #5457d650}
+.node,.folder,.place,.char{border-width:1px!important;box-shadow:0 4px 16px #1b1d291f}
+.node{border-radius:14px}.node.end{border:3px double var(--end)!important}.node.hot,.char.on,.place.on{box-shadow:0 0 0 3px var(--hot),0 6px 18px #1b1d2933}
+.place,.folder{border-radius:14px}
+aside{box-shadow:-8px 0 30px #1b1d2924}
+.item,#note,.body,#grid div,#result{box-shadow:0 3px 12px #1b1d2914;border-color:var(--dot)!important}
+#unsaved{position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:15;background:#1b1d29;color:#fff;border-radius:999px;padding:6px 14px;font-size:12px;text-decoration:none;box-shadow:0 4px 14px #0005}
+#unsaved::before{content:"●";color:#ffb02e;margin-right:6px}
+</style>
+<script id="kani-dirty">
+(()=>{const K=['route-plot-v1','kani-poi-v1','kani-timer-v1','kani-wiki-v1'];
+const sig=()=>{let s='';try{K.forEach(k=>s+=(localStorage.getItem(k)||'')+'|')}catch(e){}let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>0;return s.length>K.length?s.length+':'+h:''};
+window.kaniSaved=()=>{try{localStorage.setItem('kani-saved',sig())}catch(e){}};
+const dirty=()=>{const s=sig();let last='';try{last=localStorage.getItem('kani-saved')}catch(e){}return!!s&&s!==last};
+let internal=false;addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href]');if(a&&!a.download&&!a.href.startsWith('blob:')){internal=true;setTimeout(()=>internal=false,1500)}},true);
+addEventListener('beforeunload',e=>{if(!internal&&dirty()){e.preventDefault();e.returnValue=''}});
+addEventListener('DOMContentLoaded',()=>{const home=document.getElementById('home'),a=document.createElement('a');a.id='unsaved';a.href='./';a.textContent=home?'未保存の変更があります':'未保存・ホームで保存';document.body.append(a);
+  const show=()=>a.hidden=!dirty()||(home&&home.hidden);show();setInterval(show,1000)})})();
+</script>
 </head>
 <body>
-<header><a href="./" aria-label="ホームへ">←</a><h1>かにWiki</h1><button id="save">保存</button></header>
+<header><a href="./" aria-label="ホームへ">←</a><h1>かにWiki</h1><button id="save" hidden>保存</button></header>
 <main id="main"></main>
 <script>
 const $=id=>document.getElementById(id),KEY='kani-wiki-v1',CATS=['キャラ','場所','用語','その他'];
